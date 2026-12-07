@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>The First Awakening · WedJaguar Games</title>
+<style>
+:root{--bg:#0b0d10;--ink:#eef1f4;--mut:#9aa4ad;--acc:#f0b43c;--line:rgba(255,255,255,.22);--ui:rgba(255,255,255,.14);
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+[hidden]{display:none!important}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;background:var(--bg)}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+#loading{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px}
+#loading b{font-size:clamp(20px,5vw,34px);letter-spacing:.18em}#loading span{color:var(--mut)}#loading.error span{color:#ff8b7a}
+
+/* HUD */
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none}
+#crosshair{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+#prompt{position:absolute;left:50%;top:60%;transform:translateX(-50%);background:rgba(0,0,0,.6);border:1px solid var(--line);padding:8px 16px;border-radius:999px;font-weight:700;white-space:nowrap}
+#toast{position:absolute;left:50%;top:calc(var(--sat) + 14px);transform:translateX(-50%);max-width:80vw;background:rgba(0,0,0,.72);border:1px solid var(--acc);padding:10px 16px;border-radius:12px;text-align:center}
+#fps{position:absolute;left:calc(var(--sal) + 10px);top:calc(var(--sat) + 8px);font:700 12px ui-monospace,monospace;background:rgba(0,0,0,.5);padding:3px 8px;border-radius:6px}
+#btnPause{position:absolute;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 10px);width:44px;height:44px;border-radius:50%;background:var(--ui);border:1px solid var(--line);pointer-events:auto;font-weight:800;letter-spacing:2px}
+
+/* Controles táctiles */
+#touchUI{position:fixed;inset:0;z-index:8;pointer-events:none}
+#lookZone,#joyZone{position:absolute;top:0;bottom:0;pointer-events:auto;touch-action:none}
+#joyZone{left:0;width:42%}#lookZone{right:0;width:58%}
+#joyBase{position:fixed;width:22vmin;height:22vmin;margin:-11vmin 0 0 -11vmin;border-radius:50%;border:2px solid var(--line);background:var(--ui);opacity:.0;transition:opacity .15s;pointer-events:none}
+#joyBase.on{opacity:1}
+#joyKnob{position:absolute;left:50%;top:50%;width:9vmin;height:9vmin;margin:-4.5vmin;border-radius:50%;background:rgba(255,255,255,.55)}
+.tbtn{position:absolute;pointer-events:auto;width:13vmin;height:13vmin;border-radius:50%;background:var(--ui);border:2px solid var(--line);font-size:max(10px,2.1vmin);font-weight:800;letter-spacing:.04em;backdrop-filter:blur(2px)}
+.tbtn:active,.tbtn.active{background:var(--acc);color:#111;border-color:var(--acc)}
+.tbtn.big{width:17vmin;height:17vmin;right:calc(var(--sar) + 5vmin);bottom:calc(var(--sab) + 7vmin)}
+#btnInteract{right:calc(var(--sar) + 24vmin);bottom:calc(var(--sab) + 7vmin);opacity:.55}
+#btnInteract.ready{opacity:1;background:var(--acc);color:#111;border-color:#fff;animation:pulse 1s infinite}
+#btnCrouch{right:calc(var(--sar) + 7vmin);bottom:calc(var(--sab) + 27vmin)}
+#btnSprint{right:calc(var(--sar) + 22vmin);bottom:calc(var(--sab) + 25vmin)}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(240,180,60,.25)}}
+@media (prefers-reduced-motion:reduce){#btnInteract.ready{animation:none}}
+
+/* Menús */
+.panel{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:calc(var(--sat) + 12px) 12px 12px;background:rgba(6,8,10,.55);overflow:auto}
+#pauseMenu{background:rgba(6,8,10,.8)}
+.card{width:min(440px,100%);background:rgba(14,17,21,.9);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.card small{letter-spacing:.3em;color:var(--acc);font-weight:800}
+.card h1{margin:0;font-size:clamp(28px,8vw,44px);line-height:1.05;letter-spacing:.06em}.card h2{margin:0;letter-spacing:.2em}
+.muted{color:var(--mut);margin:0}.help{font-size:13px;color:var(--mut);margin:4px 0 0}
+.btn{background:var(--ui);border:1px solid var(--line);border-radius:12px;padding:14px;font-weight:800;letter-spacing:.08em;touch-action:manipulation}
+.btn.primary{background:var(--acc);color:#111;border-color:var(--acc)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+select{background:#1a1f25;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+input[type=range]{width:50%;accent-color:var(--acc)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+#rotateHint{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center}
+#rotateHint div{display:flex;flex-direction:column;gap:6px;font-size:22px}#rotateHint span{color:var(--mut);font-size:15px}
+@media (max-height:420px){.card{padding:12px;gap:8px}.card h1{font-size:26px}.help{display:none}}
+
+</style>
+<script>
+/* Si algo falla al cargar, lo muestra en pantalla en vez de quedarse en "Cargando…" */
+(function () {
+  function fail(msg) {
+    var l = document.getElementById('loading'), m = document.getElementById('loadMsg');
+    if (l && m && !l.hidden) { l.classList.add('error'); m.textContent = msg; if (!document.getElementById('btnRetry')) { var b = document.createElement('button'); b.id = 'btnRetry'; b.className = 'btn primary'; b.textContent = 'REINTENTAR'; b.onclick = function () { location.reload(); }; l.appendChild(b); } }
+  }
+  window.WJ_fail = fail;
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT') { if (t.getAttribute('data-soft')) return; fail('No se encontró el archivo: ' + (t.getAttribute('src') || '')); }
+    else fail('Error: ' + (e.message || 'desconocido'));
+  }, true);
+  setTimeout(function () { var l = document.getElementById('loading'); if (l && !l.hidden && !l.classList.contains('error')) fail('Está tardando demasiado. Revisa tu conexión a internet y pulsa Reintentar.'); }, 20000);
+})();
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="loading"><b>THE FIRST AWAKENING</b><span id="loadMsg">Cargando…</span></div>
+
+<div id="hud" hidden>
+  <div id="crosshair"></div>
+  <div id="prompt" hidden></div>
+  <div id="toast" hidden></div>
+  <div id="fps" hidden></div>
+  <button id="btnPause" aria-label="Pausa">II</button>
+</div>
+
+<div id="touchUI" hidden>
+  <div id="lookZone"></div>
+  <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+  <button id="btnJump" class="tbtn big">SALTAR</button>
+  <button id="btnSprint" class="tbtn">CORRER</button>
+  <button id="btnCrouch" class="tbtn">AGACHAR</button>
+  <button id="btnInteract" class="tbtn">USAR</button>
+</div>
+
+<div id="menu" class="panel" hidden>
+  <div class="card">
+    <small>WEDJAGUAR GAMES</small>
+    <h1>THE FIRST<br>AWAKENING</h1>
+    <p class="muted">Prototipo 001 · versión web para Android</p>
+    <button id="btnStart" class="btn primary">INICIAR PARTIDA</button>
+    <label class="row">Calidad
+      <select id="selQuality"><option value="auto">Auto (recomendado)</option><option value="low">Baja</option><option value="medium">Media</option><option value="high">Alta</option></select>
+    </label>
+    <p class="help">Izquierda: joystick · Derecha: arrastra para mirar<br>CORRER (activa/desactiva) · SALTAR · AGACHAR · USAR<br><span class="muted">PC: WASD, Shift, Espacio, C, E, ratón</span></p>
+  </div>
+</div>
+
+<div id="pauseMenu" class="panel" hidden>
+  <div class="card">
+    <h2>PAUSA</h2>
+    <button id="btnResume" class="btn primary">CONTINUAR</button>
+    <label class="row">Sensibilidad <input id="rngSens" type="range" min="0.4" max="2.2" step="0.05" value="1"></label>
+    <label class="row">Calidad
+      <select id="selQuality2"><option value="auto">Auto</option><option value="low">Baja</option><option value="medium">Media</option><option value="high">Alta</option></select>
+    </label>
+    <label class="row">Mostrar FPS <input id="chkFps" type="checkbox"></label>
+    <button id="btnRestart" class="btn">REINICIAR POSICIÓN</button>
+    <button id="btnQuit" class="btn">SALIR AL MENÚ</button>
+  </div>
+</div>
+
+<div id="rotateHint" hidden><div><b>Gira tu teléfono</b><span>Juega en horizontal</span></div></div>
+
+<script>window.WJ_NO_LOCAL_THREE=true;</script>
+<script>
+/* Constantes del prototipo. Valores tomados de los campos [SerializeField] de los scripts C# originales. */
+(function (WJ) {
+  'use strict';
+  WJ.CONFIG = {
+    // FirstPersonController.cs + CharacterController (Prototype001SceneBuilder.cs)
+    player: {
+      walkSpeed: 3.5, sprintSpeed: 6, crouchSpeed: 1.8, acceleration: 14,
+      jumpHeight: 1.1, gravity: -20, coyoteTime: 0.1,
+      standingHeight: 1.8, crouchHeight: 1.1, cameraStandY: 1.6, cameraCrouchY: 0.95, heightChangeSpeed: 4,
+      radius: 0.35, stepOffset: 0.35, groundStick: -2, groundSnap: 0.15
+    },
+    // FirstPersonLook.cs (touchSensitivity es nuevo: grados por píxel de dedo)
+    look: { mouseSensitivity: 0.08, touchSensitivity: 0.17, minPitch: -85, maxPitch: 85 },
+    // Interactor.cs
+    interaction: { range: 2.6 },
+    // Cámara del Player (Prototype001SceneBuilder.cs)
+    camera: { fov: 75, near: 0.05, far: 500 },
+    // Posición inicial del Player (0, 0.1, 0)
+    spawn: { x: 0, y: 0.1, z: 0 }
+  };
+})(window.WJ = window.WJ || {});
+
+</script>
+<script>
+/* Colisiones simples (cajas orientadas y cilindros verticales) que sustituyen a los Colliders de Unity. */
+(function (WJ) {
+  'use strict';
+  const EPS = 1e-6;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+  class CollisionWorld {
+    constructor() { this.items = []; }
+
+    // Caja con rotación rot (rad) alrededor de Y, medias dimensiones hx/hz, altura y0..y1
+    addBox(o) {
+      const rot = o.rot || 0;
+      const it = { type: 'box', cx: o.x, cz: o.z, hx: o.hx, hz: o.hz, c: Math.cos(rot), s: Math.sin(rot), y0: o.y0, y1: o.y1, tag: o.tag || '', interactable: null };
+      this.items.push(it); return it;
+    }
+    addCylinder(o) {
+      const it = { type: 'cyl', cx: o.x, cz: o.z, r: o.r, y0: o.y0, y1: o.y1, tag: o.tag || '', interactable: null };
+      this.items.push(it); return it;
+    }
+
+    /** Vector para sacar un círculo (px,pz,r) fuera del objeto en el plano XZ, o null si no se tocan. */
+    static pushOut(it, px, pz, r) {
+      if (it.type === 'cyl') {
+        const dx = px - it.cx, dz = pz - it.cz, d = Math.hypot(dx, dz), pen = it.r + r - d;
+        if (pen <= 0) return null;
+        if (d < EPS) return { x: pen, z: 0 };
+        return { x: dx / d * pen, z: dz / d * pen };
+      }
+      const wx = px - it.cx, wz = pz - it.cz;
+      const lx = wx * it.c - wz * it.s, lz = wx * it.s + wz * it.c;
+      const qx = clamp(lx, -it.hx, it.hx), qz = clamp(lz, -it.hz, it.hz);
+      const dx = lx - qx, dz = lz - qz, d2 = dx * dx + dz * dz;
+      if (d2 >= r * r) return null;
+      let px2, pz2;
+      if (d2 > 1e-10) { const d = Math.sqrt(d2), pen = r - d; px2 = dx / d * pen; pz2 = dz / d * pen; }
+      else {
+        const ox = it.hx - Math.abs(lx), oz = it.hz - Math.abs(lz);
+        if (ox < oz) { px2 = (lx < 0 ? -1 : 1) * (ox + r); pz2 = 0; } else { px2 = 0; pz2 = (lz < 0 ? -1 : 1) * (oz + r); }
+      }
+      return { x: px2 * it.c + pz2 * it.s, z: -px2 * it.s + pz2 * it.c };
+    }
+
+    static overlapsCircle(it, px, pz, r) { return CollisionWorld.pushOut(it, px, pz, r) !== null; }
+
+    /** Distancia t (en unidades) donde el rayo golpea el objeto desde fuera, o null. */
+    static rayItem(it, ox, oy, oz, dx, dy, dz, maxT) {
+      if (it.type === 'box') {
+        const wx = ox - it.cx, wz = oz - it.cz;
+        const lx0 = wx * it.c - wz * it.s, lz0 = wx * it.s + wz * it.c;
+        const ldx = dx * it.c - dz * it.s, ldz = dx * it.s + dz * it.c;
+        let tmin = -Infinity, tmax = Infinity;
+        const slab = (o, d, lo, hi) => {
+          if (Math.abs(d) < EPS) return o >= lo && o <= hi;
+          let t1 = (lo - o) / d, t2 = (hi - o) / d; if (t1 > t2) { const t = t1; t1 = t2; t2 = t; }
+          if (t1 > tmin) tmin = t1; if (t2 < tmax) tmax = t2; return tmin <= tmax;
+        };
+        if (!slab(lx0, ldx, -it.hx, it.hx) || !slab(oy, dy, it.y0, it.y1) || !slab(lz0, ldz, -it.hz, it.hz)) return null;
+        if (tmax < 0 || tmin < 0 || tmin > maxT) return null; // origen dentro: Unity tampoco lo detecta
+        return tmin;
+      }
+      const ox2 = ox - it.cx, oz2 = oz - it.cz;
+      if (ox2 * ox2 + oz2 * oz2 < it.r * it.r && oy >= it.y0 && oy <= it.y1) return null;
+      let best = null;
+      const a = dx * dx + dz * dz;
+      if (a > EPS) {
+        const b = 2 * (ox2 * dx + oz2 * dz), c = ox2 * ox2 + oz2 * oz2 - it.r * it.r, disc = b * b - 4 * a * c;
+        if (disc >= 0) {
+          const t = (-b - Math.sqrt(disc)) / (2 * a), y = oy + dy * t;
+          if (t >= 0 && t <= maxT && y >= it.y0 && y <= it.y1) best = t;
+        }
+      }
+      if (Math.abs(dy) > EPS) {
+        for (const yc of [it.y0, it.y1]) {
+          const t = (yc - oy) / dy;
+          if (t >= 0 && t <= maxT && (best === null || t < best)) {
+            const x = ox2 + dx * t, z = oz2 + dz * t;
+            if (x * x + z * z <= it.r * it.r) best = t;
+          }
+        }
+      }
+      return best;
+    }
+  }
+  WJ.CollisionWorld = CollisionWorld;
+})(window.WJ = window.WJ || {});
+
+</script>
+<script>
+/* Port de FirstPersonController.cs: caminar, correr, agacharse y saltar sobre un "CharacterController" propio. */
+(function (WJ) {
+  'use strict';
+  const CW = WJ.CollisionWorld;
+
+  function moveTowards(cx, cz, tx, tz, maxD) {
+    const dx = tx - cx, dz = tz - cz, d = Math.hypot(dx, dz);
+    if (d <= maxD || d < 1e-9) return [tx, tz];
+    return [cx + dx / d * maxD, cz + dz / d * maxD];
+  }
+
+  class FirstPersonController {
+    /** body = { x, y, z, yaw }  (y = pies, yaw en radianes; yaw 0 mira hacia -Z) */
+    constructor(world, cfg, body) {
+      this.world = world; this.cfg = cfg; this.body = body;
+      // Interfaz para otros sistemas (igual que en Unity)
+      this.movementEnabled = true; this.sprintAllowed = true; this.speedMultiplier = 1;
+      this.isSprinting = false; this.isCrouching = false; this.currentSpeed = 0; this.isGrounded = false;
+      this.onJumped = []; this.onLanded = [];
+      this.reset(body.x, body.y, body.z);
+    }
+
+    reset(x, y, z) {
+      const b = this.body, c = this.cfg;
+      b.x = x; b.y = y; b.z = z;
+      this.hvx = 0; this.hvz = 0; this.vv = 0; this.coyote = 0; this.fallSpeed = 0;
+      this.height = c.standingHeight; this.cameraY = c.cameraStandY;
+      this.isCrouching = false; this.isSprinting = false; this.isGrounded = false; this.wasGrounded = false;
+    }
+
+    get eyeY() { return this.body.y + this.cameraY; }
+
+    update(dt, input) {
+      dt = Math.min(dt, 0.05); if (dt <= 0) return;
+      this._handleCrouch(input);
+      this._move(dt, input);
+      this._animateHeight(dt);
+    }
+
+    _handleCrouch(input) {
+      if (!this.movementEnabled || !input.crouchPressed()) return;
+      if (this.isCrouching) { if (this._canStandUp()) this.isCrouching = false; }
+      else this.isCrouching = true;
+    }
+
+    _move(dt, input) {
+      const c = this.cfg, b = this.body;
+      const inp = this.movementEnabled ? input.move : { x: 0, y: 0 };
+      const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
+      // forward = (-sin, -cos) ; right = (cos, -sin)   (yaw 0 mira a -Z)
+      let wx = cy * inp.x - sy * inp.y, wz = -sy * inp.x - cy * inp.y;
+      const wl = Math.hypot(wx, wz); if (wl > 1) { wx /= wl; wz /= wl; }
+
+      const sprintWanted = this.movementEnabled && input.sprintHeld && this.sprintAllowed && !this.isCrouching && inp.y > 0.1;
+      this.isSprinting = sprintWanted;
+      const target = (this.isCrouching ? c.crouchSpeed : sprintWanted ? c.sprintSpeed : c.walkSpeed) * this.speedMultiplier;
+      [this.hvx, this.hvz] = moveTowards(this.hvx, this.hvz, wx * target, wz * target, c.acceleration * dt);
+
+      if (this.isGrounded) {
+        this.coyote = c.coyoteTime; this.fallSpeed = 0;
+        if (this.vv < 0) this.vv = c.groundStick;
+      } else { this.coyote -= dt; this.fallSpeed = this.vv; }
+
+      if (this.movementEnabled && input.jumpPressed() && this.coyote > 0 && !this.isCrouching) {
+        this.vv = Math.sqrt(c.jumpHeight * -2 * c.gravity);
+        this.coyote = 0;
+        this.onJumped.forEach(f => f());
+      }
+      // Integración de Verlet: la altura máxima del salto coincide con jumpHeight sin depender de los FPS
+      const dy = (this.vv + 0.5 * c.gravity * dt) * dt;
+      this.vv += c.gravity * dt;
+
+      const x0 = b.x, z0 = b.z;
+      const grounded = this._resolve(this.hvx * dt, dy, this.hvz * dt);
+      this.isGrounded = grounded;
+      if (!this.wasGrounded && grounded) this.onLanded.forEach(f => f(Math.abs(this.fallSpeed)));
+      this.wasGrounded = grounded;
+      this.currentSpeed = Math.hypot(b.x - x0, b.z - z0) / dt;
+      if (b.y < -30) this.reset(WJ.CONFIG.spawn.x, WJ.CONFIG.spawn.y, WJ.CONFIG.spawn.z); // seguridad: caída al vacío
+    }
+
+    /** Mueve el cuerpo con colisiones. Devuelve true si termina apoyado en el suelo. */
+    _resolve(dx, dy, dz) {
+      const c = this.cfg, b = this.body, items = this.world.items;
+      let nx = b.x + dx, nz = b.z + dz;
+      const feet = b.y, top = b.y + this.height;
+      // 1) horizontal: solo bloquean objetos más altos que el escalón y que estén a la altura del cuerpo
+      for (let pass = 0; pass < 3; pass++) {
+        let moved = false;
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          if (it.y1 <= feet + c.stepOffset + 1e-4 || it.y0 >= top - 1e-4) continue;
+          const p = CW.pushOut(it, nx, nz, c.radius);
+          if (p) { nx += p.x; nz += p.z; moved = true; }
+        }
+        if (!moved) break;
+      }
+      // 2) vertical
+      let ny = b.y + dy, g = 0;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (it.y1 <= feet + c.stepOffset + 1e-4 && it.y1 > g && CW.overlapsCircle(it, nx, nz, 0.15)) g = it.y1;
+      }
+      if (dy > 0) { // techo
+        const nTop = ny + this.height;
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          if (it.y0 >= top - 0.02 && it.y0 < nTop && CW.overlapsCircle(it, nx, nz, c.radius * 0.9)) { ny = it.y0 - this.height; this.vv = 0; }
+        }
+      }
+      let grounded = false;
+      if (this.vv <= 0 && ny <= g) { ny = g; grounded = true; }
+      else if (this.wasGrounded && this.vv <= 0 && ny - g <= c.groundSnap) { ny = g; grounded = true; }
+      b.x = nx; b.z = nz; b.y = ny;
+      return grounded;
+    }
+
+    _animateHeight(dt) {
+      const c = this.cfg, target = this.isCrouching ? c.crouchHeight : c.standingHeight, d = c.heightChangeSpeed * dt;
+      this.height = Math.abs(target - this.height) <= d ? target : this.height + Math.sign(target - this.height) * d;
+      const t = (this.height - c.crouchHeight) / (c.standingHeight - c.crouchHeight);
+      this.cameraY = c.cameraCrouchY + (c.cameraStandY - c.cameraCrouchY) * Math.min(1, Math.max(0, t));
+    }
+
+    /** Comprueba que no haya techo encima antes de levantarse. */
+    _canStandUp() {
+      const c = this.cfg, b = this.body, r = c.radius * 0.95, lo = b.y + c.crouchHeight, hi = b.y + c.standingHeight;
+      for (const it of this.world.items) {
+        if (it.y0 < hi && it.y1 > lo && CW.overlapsCircle(it, b.x, b.z, r)) return false;
+      }
+      return true;
+    }
+  }
+  WJ.FirstPersonController = FirstPersonController;
+})(window.WJ = window.WJ || {});
+
+</script>
+<script>
+/* Port de FirstPersonLook.cs: giro horizontal (cuerpo) y vertical (cámara) con límite de inclinación. */
+(function (WJ) {
+  'use strict';
+  const DEG = Math.PI / 180;
+  class FirstPersonLook {
+    constructor(body, cfg) {
+      this.body = body; this.cfg = cfg;
+      this.pitch = 0;               // grados, positivo = mirando hacia abajo (igual que en Unity)
+      this.lookEnabled = true;      // false en menús, diálogos y cinemáticas
+      this.sensitivityScale = 1;    // ajustable desde el menú de pausa
+    }
+    update(input) {
+      const m = input.consumeLook();
+      if (!this.lookEnabled) return;
+      const c = this.cfg, k = this.sensitivityScale;
+      const dx = (m.mx * c.mouseSensitivity + m.tx * c.touchSensitivity) * k;
+      const dy = (m.my * c.mouseSensitivity + m.ty * c.touchSensitivity) * k; // positivo = hacia abajo en pantalla
+      this.body.yaw -= dx * DEG;
+      this.pitch = Math.min(c.maxPitch, Math.max(c.minPitch, this.pitch + dy));
+    }
+    get pitchRad() { return this.pitch * DEG; }
+  }
+  WJ.FirstPersonLook = FirstPersonLook;
+})(window.WJ = window.WJ || {});
+
+</script>
+<script>
+/* Port de PlayerInputReader.cs: teclado + ratón (para probar en PC) y controles táctiles para Android. */
+(function (WJ) {
+  'use strict';
+  const DEADZONE = 0.12;
+
+  class PlayerInputReader {
+    constructor(dom) {
+      this.dom = dom; this.enabled = false;
+      this.isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
+      this.keys = new Set();
+      this._mx = 0; this._my = 0; this._tx = 0; this._ty = 0;
+      this._jump = false; this._crouch = false; this._interact = false;
+      this.joy = { x: 0, y: 0 }; this.joyId = null; this.lookId = null; this.lastLook = null;
+      this.sprintToggle = false;
+      this._bindKeyboard(); this._bindMouse(); this._bindTouch();
+    }
+
+    // ---- API equivalente a PlayerInputReader.cs ----
+    get move() {
+      if (Math.abs(this.joy.x) + Math.abs(this.joy.y) > 0) return { x: this.joy.x, y: this.joy.y };
+      const k = this.keys;
+      let x = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0), y = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0);
+      const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+      return { x, y };
+    }
+    get sprintHeld() { return this.sprintToggle || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'); }
+    jumpPressed() { return this._jump; }
+    crouchPressed() { return this._crouch; }
+    interactPressed() { return this._interact; }
+    consumeLook() { const r = { mx: this._mx, my: this._my, tx: this._tx, ty: this._ty }; this._mx = this._my = this._tx = this._ty = 0; return r; }
+    endFrame() { this._jump = this._crouch = this._interact = false; }
+
+    setEnabled(on) { this.enabled = on; if (!on) this.reset(); }
+    reset() {
+      this.keys.clear(); this._mx = this._my = this._tx = this._ty = 0; this._jump = this._crouch = this._interact = false;
+      this.joy.x = this.joy.y = 0; this.joyId = null; this.lookId = null; this.sprintToggle = false;
+      const d = this.dom; if (d.joyBase) d.joyBase.classList.remove('on'); if (d.btnSprint) d.btnSprint.classList.remove('active');
+    }
+    setInteractHint(on) { if (this.dom.btnInteract) this.dom.btnInteract.classList.toggle('ready', !!on); }
+    syncCrouchButton(on) { if (this.dom.btnCrouch) this.dom.btnCrouch.classList.toggle('active', !!on); }
+
+    // ---- Teclado y ratón ----
+    _bindKeyboard() {
+      addEventListener('keydown', e => {
+        if (!this.enabled) return;
+        if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+        if (e.repeat) return;
+        this.keys.add(e.code);
+        if (e.code === 'Space') this._jump = true;
+        if (e.code === 'KeyC' || e.code === 'ControlLeft') this._crouch = true;
+        if (e.code === 'KeyE') this._interact = true;
+      });
+      addEventListener('keyup', e => this.keys.delete(e.code));
+      addEventListener('blur', () => this.keys.clear());
+    }
+    _bindMouse() {
+      addEventListener('mousemove', e => {
+        if (this.enabled && document.pointerLockElement) { this._mx += e.movementX || 0; this._my += e.movementY || 0; }
+      });
+    }
+
+    // ---- Táctil ----
+    _bindTouch() {
+      const d = this.dom; if (!d.joyZone) return;
+      const radius = () => Math.min(innerWidth, innerHeight) * 0.11;
+      const setKnob = (dx, dy) => { d.joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; };
+
+      d.joyZone.addEventListener('pointerdown', e => {
+        if (!this.enabled || this.joyId !== null) return;
+        e.preventDefault(); this.joyId = e.pointerId; d.joyZone.setPointerCapture(e.pointerId);
+        this.joyOrigin = { x: e.clientX, y: e.clientY };
+        d.joyBase.style.left = e.clientX + 'px'; d.joyBase.style.top = e.clientY + 'px'; d.joyBase.classList.add('on'); setKnob(0, 0);
+      });
+      d.joyZone.addEventListener('pointermove', e => {
+        if (e.pointerId !== this.joyId) return; e.preventDefault();
+        let dx = e.clientX - this.joyOrigin.x, dy = e.clientY - this.joyOrigin.y;
+        const R = radius(), len = Math.hypot(dx, dy) || 1, k = Math.min(1, len / R);
+        const nx = dx / len, ny = dy / len;
+        const m = k < DEADZONE ? 0 : (k - DEADZONE) / (1 - DEADZONE);
+        this.joy.x = nx * m; this.joy.y = -ny * m;
+        setKnob(nx * Math.min(len, R), ny * Math.min(len, R));
+      });
+      const joyEnd = e => {
+        if (e.pointerId !== this.joyId) return;
+        this.joyId = null; this.joy.x = this.joy.y = 0; d.joyBase.classList.remove('on');
+      };
+      d.joyZone.addEventListener('pointerup', joyEnd); d.joyZone.addEventListener('pointercancel', joyEnd);
+
+      d.lookZone.addEventListener('pointerdown', e => {
+        if (!this.enabled || this.lookId !== null) return;
+        e.preventDefault(); this.lookId = e.pointerId; d.lookZone.setPointerCapture(e.pointerId);
+        this.lastLook = { x: e.clientX, y: e.clientY };
+      });
+      d.lookZone.addEventListener('pointermove', e => {
+        if (e.pointerId !== this.lookId) return; e.preventDefault();
+        this._tx += e.clientX - this.lastLook.x; this._ty += e.clientY - this.lastLook.y;
+        this.lastLook = { x: e.clientX, y: e.clientY };
+      });
+      const lookEnd = e => { if (e.pointerId === this.lookId) this.lookId = null; };
+      d.lookZone.addEventListener('pointerup', lookEnd); d.lookZone.addEventListener('pointercancel', lookEnd);
+
+      const press = (el, fn) => el.addEventListener('pointerdown', e => { if (!this.enabled) return; e.preventDefault(); e.stopPropagation(); fn(e); });
+      press(d.btnJump, () => { this._jump = true; });
+      press(d.btnCrouch, () => { this._crouch = true; });
+      press(d.btnInteract, () => { this._interact = true; });
+      press(d.btnSprint, () => { this.sprintToggle = !this.sprintToggle; d.btnSprint.classList.toggle('active', this.sprintToggle); });
+      d.touchUI.addEventListener('contextmenu', e => e.preventDefault());
+    }
+  }
+  WJ.PlayerInputReader = PlayerInputReader;
+})(window.WJ = window.WJ || {});
+
+</script>
+<script>
+/* Port de IInteractable.cs, Interactor.cs y DebugInteractable.cs.
+ * Interactable = { prompt, canInteract(who), interact(who) }  y se asocia a un collider (item.interactable). */
+(function (WJ) {
+  'use strict';
+  const CW = WJ.CollisionWorld;
+
+  class Interactor {
+    constructor(world, cfg) {
+      this.world = world; this.range = cfg.range;
+      this.interactionEnabled = true;
+      this.current = null; this.onPromptChanged = [];
+    }
+    /** origin/dir = {x,y,z} (dir normalizado). Devuelve el primer objeto golpeado dentro del rango. */
+    raycast(o, d) {
+      let t = this.range, best = null;
+      if (d.y < -1e-6) { const tg = -o.y / d.y; if (tg > 0 && tg <= t) { t = tg; best = { t, item: null }; } } // suelo
+      for (const it of this.world.items) {
+        const h = CW.rayItem(it, o.x, o.y, o.z, d.x, d.y, d.z, t);
+        if (h !== null && h <= t) { t = h; best = { t, item: it }; }
+      }
+      return best;
+    }
+    update(input, origin, dir) {
+      let found = null;
+      if (this.interactionEnabled) {
+        const hit = this.raycast(origin, dir);
+        if (hit && hit.item && hit.item.interactable) found = hit.item.interactable;
+        if (found && !found.canInteract(this)) found = null;
+      }
+      if (found !== this.current) {
+        this.current = found;
+        const txt = found ? found.prompt : '';
+        this.onPromptChanged.forEach(f => f(txt));
+      }
+      if (this.current && input.interactPressed()) this.current.interact(this);
+    }
+  }
+
+  /** Objeto de prueba: al interactuar escribe un mensaje (consola + pantalla). */
+  class DebugInteractable {
+    constructor(prompt, message, onMessage) { this.prompt = prompt; this.message = message; this.onMessage = onMessage; }
+    canInteract() { return true; }
+    interact() { console.log(this.message); if (this.onMessage) this.onMessage(this.message); }
+  }
+
+  WJ.Interactor = Interactor; WJ.DebugInteractable = DebugInteractable;
+})(window.WJ = window.WJ || {});
+
+</script>
+<script>
+/* Texturas procedurales (canvas 2D): no hace falta descargar imágenes. Tamaños pequeños para ahorrar memoria en móviles. */
+(function (WJ) {
+  'use strict';
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  WJ.mulberry32 = mulberry32;
+
+  function make(THREE, renderer, size, paint, rep) {
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const g = c.getContext('2d'); paint(g, size, mulberry32(size * 7 + (rep ? rep[0] : 1)));
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep[0], rep[1]);
+    t.encoding = THREE.sRGBEncoding; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    return t;
+  }
+  // Manchas que se repiten sin costuras en los bordes
+  function blots(g, s, rnd, n, cols, rmin, rmax, alpha) {
+    g.globalAlpha = alpha;
+    for (let i = 0; i < n; i++) {
+      const x = rnd() * s, y = rnd() * s, r = rmin + rnd() * (rmax - rmin);
+      g.fillStyle = cols[Math.floor(rnd() * cols.length)];
+      for (const ox of [-s, 0, s]) for (const oy of [-s, 0, s]) {
+        const px = x + ox, py = y + oy;
+        if (px + r < 0 || px - r > s || py + r < 0 || py - r > s) continue;
+        g.beginPath(); g.arc(px, py, r, 0, 6.2832); g.fill();
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  WJ.Textures = {
+    create(THREE, renderer) {
+      return {
+        ground: make(THREE, renderer, 256, (g, s, r) => {
+          g.fillStyle = '#46562f'; g.fillRect(0, 0, s, s);
+          blots(g, s, r, 1400, ['#3e4d2a', '#55663a', '#5e5a3c', '#4a4a30', '#6b6a45'], 2, 9, 0.35);
+          blots(g, s, r, 36, ['#7a7358', '#6a6248'], 3, 12, 0.3);
+          for (let i = 0; i < 900; i++) { g.fillStyle = r() < 0.5 ? '#2f3d20' : '#697a45'; g.fillRect(r() * s, r() * s, 1.5, 1.5); }
+        }, [100, 100]),
+        plaza: make(THREE, renderer, 256, (g, s, r) => {
+          g.fillStyle = '#6a675f'; g.fillRect(0, 0, s, s);
+          blots(g, s, r, 600, ['#5a5750', '#77746b', '#625f58'], 1, 5, 0.4);
+          g.strokeStyle = '#4a4842'; g.lineWidth = 3; g.strokeRect(0, 0, s, s);
+          g.beginPath(); g.moveTo(s / 2, 0); g.lineTo(s / 2, s); g.moveTo(0, s / 2); g.lineTo(s, s / 2); g.stroke();
+        }, [8, 8]),
+        wall: make(THREE, renderer, 256, (g, s, r) => {
+          g.fillStyle = '#8d806a'; g.fillRect(0, 0, s, s);
+          blots(g, s, r, 700, ['#7d715d', '#9a8d75', '#857862'], 1, 6, 0.35);
+          g.strokeStyle = '#6e6352'; g.lineWidth = 1.5;
+          for (let row = 0; row < 16; row++) {
+            const y = row * 16; g.beginPath(); g.moveTo(0, y); g.lineTo(s, y); g.stroke();
+            for (let x = (row % 2) * 16; x < s; x += 32) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 16); g.stroke(); }
+          }
+          const gr = g.createLinearGradient(0, 0, 0, s); gr.addColorStop(0.6, 'rgba(40,30,20,0)'); gr.addColorStop(1, 'rgba(40,30,20,0.4)');
+          g.fillStyle = gr; g.fillRect(0, 0, s, s);
+        }),
+        roof: make(THREE, renderer, 128, (g, s, r) => {
+          g.fillStyle = '#3a3633'; g.fillRect(0, 0, s, s);
+          for (let x = 0; x < s; x += 16) { g.fillStyle = '#4a4541'; g.fillRect(x, 0, 8, s); }
+          blots(g, s, r, 120, ['#5a3a28', '#2e2b29'], 2, 8, 0.3);
+        }),
+        giant: make(THREE, renderer, 256, (g, s, r) => {
+          g.fillStyle = '#2b2f33'; g.fillRect(0, 0, s, s);
+          blots(g, s, r, 500, ['#383d42', '#23272b', '#30353a'], 2, 10, 0.4);
+          g.strokeStyle = '#1a1d20'; g.lineWidth = 4;
+          for (let y = 0; y < s; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(s, y); g.stroke(); }
+          for (let x = 0; x < s; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, s); g.stroke(); }
+          g.globalAlpha = 0.25; g.fillStyle = '#4a3326';
+          for (let i = 0; i < 14; i++) g.fillRect(r() * s, r() * s, 2 + r() * 3, 30 + r() * 90);
+          g.globalAlpha = 1;
+        }),
+        crate: make(THREE, renderer, 128, (g, s, r) => {
+          g.fillStyle = '#8a6a3a'; g.fillRect(0, 0, s, s);
+          blots(g, s, r, 160, ['#7a5c30', '#9a7a46'], 1, 4, 0.4);
+          g.strokeStyle = '#5e4524'; g.lineWidth = 3;
+          for (let y = s / 4; y < s; y += s / 4) { g.beginPath(); g.moveTo(0, y); g.lineTo(s, y); g.stroke(); }
+          g.lineWidth = 6; g.strokeRect(3, 3, s - 6, s - 6);
+          g.lineWidth = 5; g.beginPath(); g.moveTo(6, 6); g.lineTo(s - 6, s - 6); g.moveTo(s - 6, 6); g.lineTo(6, s - 6); g.stroke();
+        }),
+        trunk: make(THREE, renderer, 64, (g, s, r) => {
+          g.fillStyle = '#4a3524'; g.fillRect(0, 0, s, s);
+          for (let x = 0; x < s; x += 4) { g.fillStyle = r() < 0.5 ? '#3a2a1c' : '#5a432e'; g.fillRect(x, 0, 2 + r() * 2, s); }
+        }),
+        leaf: make(THREE, renderer, 64, (g, s, r) => {
+          g.fillStyle = '#2d6a30'; g.fillRect(0, 0, s, s);
+          blots(g, s, r, 120, ['#1f5224', '#3a8040', '#2a6a2e'], 2, 7, 0.5);
+        }),
+        barrel: make(THREE, renderer, 64, (g, s, r) => {
+          g.fillStyle = '#9a9ea2'; g.fillRect(0, 0, s, s);
+          g.fillStyle = '#3c3f42'; for (const y of [8, 30, 54]) g.fillRect(0, y, s, 4);
+          blots(g, s, r, 40, ['#6a4030', '#555a5e'], 2, 6, 0.4);
+        })
+      };
+    }
+  };
+})(window.WJ = window.WJ || {});
+
+</script>
+<script>
+/* Port de Prototype001SceneBuilder.cs: asentamiento, estructuras gigantes, vegetación y jugador (geometría provisional).
+ * Se añaden barriles y cajas decorativas (solo escenario) para reforzar el aspecto industrial. */
+(function (WJ) {
+  'use strict';
+  const CW = WJ.CollisionWorld;
+
+  WJ.World = {
+    build(THREE, tex, opts) {
+      opts = opts || {};
+      const scene = new THREE.Scene(), col = new CW();
+      const HAZE = 0x9fb0be;
+      scene.background = new THREE.Color(HAZE);
+      scene.fog = new THREE.FogExp2(HAZE, 0.0055);
+
+      // ---- Luces: hemisférica (ambiente) + Sol direccional con sombras ----
+      const hemi = new THREE.HemisphereLight(0xbfd0e0, 0x6a6a58, 0.85); scene.add(hemi);
+      const sun = new THREE.DirectionalLight(0xfff0d8, 1.0);
+      const SUN_OFF = new THREE.Vector3(32, 77, 56);           // dirección del Sol del proyecto Unity (50°,-30°,0)
+      const SH = 45; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 10, far: 220 });
+      sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+      sun.position.copy(SUN_OFF); scene.add(sun, sun.target);
+      let shadowSize = 0, lastTx = 1e9, lastTz = 1e9;
+
+      // ---- Cielo (degradado barato) ----
+      const skyGeo = new THREE.SphereGeometry(420, 16, 10), pos = skyGeo.attributes.position, cols = new Float32Array(pos.count * 3);
+      const top = new THREE.Color(0x3f6c9a), hor = new THREE.Color(HAZE), tmp = new THREE.Color();
+      for (let i = 0; i < pos.count; i++) { const t = Math.pow(Math.min(1, Math.max(0, pos.getY(i) / 420)), 0.6); tmp.copy(hor).lerp(top, t); cols.set([tmp.r, tmp.g, tmp.b], i * 3); }
+      skyGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      const sky = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+      sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
+
+      // ---- Materiales (Lambert: el más barato con iluminación) ----
+      const L = (o) => new THREE.MeshLambertMaterial(o);
+      const mat = {
+        ground: L({ map: tex.ground }), plaza: L({ map: tex.plaza }), wall: L({ map: tex.wall }), roof: L({ map: tex.roof }),
+        giant: L({ map: tex.giant }), crate: L({ map: tex.crate }), trunk: L({ map: tex.trunk }), leaf: L({ map: tex.leaf }),
+        barrel: L({ map: tex.barrel }), door: L({ color: 0x1d1a18 }), glass: L({ color: 0x2a3a46, emissive: 0x16222c })
+      };
+      const mesh = (geo, m, cast, recv) => { const o = new THREE.Mesh(geo, m); o.castShadow = !!cast; o.receiveShadow = !!recv; return o; };
+
+      // ---- Suelo y plaza (Suelo 400x400, Plaza cilindro Ø16 de 0.1 m) ----
+      const ground = mesh(new THREE.PlaneGeometry(400, 400), mat.ground, false, true); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+      const plaza = mesh(new THREE.CylinderGeometry(8, 8, 0.1, 32), mat.plaza, false, true); plaza.position.y = 0.05; scene.add(plaza);
+      col.addCylinder({ x: 0, z: 0, r: 8, y0: 0, y1: 0.1, tag: 'plaza' });
+
+      // ---- Asentamiento: 8 casas en círculo (radio 22) mirando a la plaza ----
+      const houseGeo = new THREE.BoxGeometry(6, 3, 5), roofGeo = new THREE.BoxGeometry(6.6, 0.4, 5.6);
+      const doorGeo = new THREE.BoxGeometry(1.2, 2.2, 0.1), winGeo = new THREE.BoxGeometry(1, 0.9, 0.08);
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI * 2 / 8, px = Math.cos(a) * 22, pz = -Math.sin(a) * 22;   // Unity usa +Z; aquí se invierte Z
+        const th = Math.atan2(-px, -pz), g = new THREE.Group(); g.position.set(px, 0, pz); g.rotation.y = th;
+        const body = mesh(houseGeo, mat.wall, true, true); body.position.y = 1.5;
+        const roof = mesh(roofGeo, mat.roof, true, true); roof.position.y = 3.2;
+        const door = mesh(doorGeo, mat.door); door.position.set(0, 1.1, 2.53);
+        const w1 = mesh(winGeo, mat.glass); w1.position.set(-1.9, 1.8, 2.52); const w2 = mesh(winGeo, mat.glass); w2.position.set(1.9, 1.8, 2.52);
+        g.add(body, roof, door, w1, w2); scene.add(g);
+        col.addBox({ x: px, z: pz, hx: 3, hz: 2.5, rot: th, y0: 0, y1: 3, tag: 'casa' });
+        col.addBox({ x: px, z: pz, hx: 3.3, hz: 2.8, rot: th, y0: 3.0, y1: 3.4, tag: 'techo' });
+      }
+
+      // ---- Caja de provisiones interactiva (DebugInteractable) ----
+      const crate = mesh(new THREE.BoxGeometry(1, 1, 1), mat.crate, true, true); crate.position.set(3, 0.5, -3); scene.add(crate);
+      const crateItem = col.addBox({ x: 3, z: -3, hx: 0.5, hz: 0.5, rot: 0, y0: 0, y1: 1, tag: 'caja' });
+      crateItem.interactable = new WJ.DebugInteractable('Examinar caja [E]', 'Latas y botellas. (El inventario llega en una fase posterior)', opts.onMessage);
+
+      // ---- Estructuras gigantes en el horizonte ----
+      const heights = [110, 140, 95, 125, 150, 100];
+      for (let i = 0; i < 6; i++) {
+        const a = (i * 60 + 15) * Math.PI / 180, rad = 120 + (i % 3) * 15, h = heights[i];
+        const geo = new THREE.CylinderGeometry(9, 9, h, 20, 1), uv = geo.attributes.uv;
+        for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * 6, uv.getY(k) * h / 10);
+        const gx = Math.cos(a) * rad, gz = -Math.sin(a) * rad;
+        const m = mesh(geo, mat.giant); m.position.set(gx, h / 2, gz); scene.add(m);
+        col.addCylinder({ x: gx, z: gz, r: 9, y0: 0, y1: h, tag: 'estructura' });
+      }
+
+      // ---- Instancias (1 llamada de dibujo por tipo) ----
+      const dummy = new THREE.Object3D();
+      const inst = (geo, m, n) => { const im = new THREE.InstancedMesh(geo, m, n); im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; scene.add(im); return im; };
+
+      // Vegetación: 70 árboles con semilla fija (tronco + copa)
+      const rnd = WJ.mulberry32(1337), TREES = 70;
+      const trunks = inst(new THREE.CylinderGeometry(0.25, 0.3, 5, 6), mat.trunk, TREES);
+      const leaves = inst(new THREE.IcosahedronGeometry(2, 1), mat.leaf, TREES);
+      const c1 = new THREE.Color(0xffffff), c2 = new THREE.Color();
+      for (let i = 0; i < TREES; i++) {
+        const a = rnd() * Math.PI * 2, d = 34 + rnd() * 70, s = 0.8 + rnd() * 0.8, x = Math.cos(a) * d, z = -Math.sin(a) * d;
+        dummy.rotation.set(0, 0, 0); dummy.scale.set(s, s, s); dummy.position.set(x, 2.5 * s, z); dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
+        dummy.rotation.set(0, rnd() * 6.28, 0); dummy.position.set(x, 6.2 * s, z); dummy.updateMatrix(); leaves.setMatrixAt(i, dummy.matrix);
+        c2.copy(c1).multiplyScalar(0.8 + rnd() * 0.35); leaves.setColorAt(i, c2);
+        col.addCylinder({ x, z, r: 0.28 * s, y0: 0, y1: 5 * s, tag: 'arbol' });
+      }
+
+      // Decoración industrial: barriles y cajas alrededor de la plaza (con colisión)
+      const dr = WJ.mulberry32(4242), taken = [{ x: 3, z: -3, r: 2 }, { x: 0, z: 0, r: 3.2 }];
+      const place = (minR, maxR, clear) => {
+        for (let t = 0; t < 60; t++) {
+          const a = dr() * Math.PI * 2, d = minR + dr() * (maxR - minR), x = Math.cos(a) * d, z = -Math.sin(a) * d;
+          if (taken.every(o => Math.hypot(o.x - x, o.z - z) > o.r + clear)) { taken.push({ x, z, r: clear }); return { x, z }; }
+        } return null;
+      };
+      const BAR = 14, CRT = 6;
+      const barrels = inst(new THREE.CylinderGeometry(0.35, 0.35, 0.9, 10), mat.barrel, BAR);
+      const bcols = [0x8a3b2a, 0x2f4a6b, 0x4d5a3a].map(c => new THREE.Color(c));
+      for (let i = 0; i < BAR; i++) {
+        const p = place(10, 16, 0.9); if (!p) { dummy.position.set(0, -50, 0); dummy.scale.set(0, 0, 0); } else { dummy.position.set(p.x, 0.45, p.z); dummy.scale.set(1, 1, 1); col.addCylinder({ x: p.x, z: p.z, r: 0.35, y0: 0, y1: 0.9, tag: 'barril' }); }
+        dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); barrels.setMatrixAt(i, dummy.matrix); barrels.setColorAt(i, bcols[i % 3]);
+      }
+      const crates = inst(new THREE.BoxGeometry(1, 1, 1), mat.crate, CRT);
+      for (let i = 0; i < CRT; i++) {
+        const p = place(11, 17, 1.2), s = 0.85 + dr() * 0.3, rot = dr() * 3.14;
+        if (!p) { dummy.position.set(0, -50, 0); dummy.scale.set(0, 0, 0); } else { dummy.position.set(p.x, s / 2, p.z); dummy.scale.set(s, s, s); col.addBox({ x: p.x, z: p.z, hx: s / 2, hz: s / 2, rot, y0: 0, y1: s, tag: 'caja-decor' }); }
+        dummy.rotation.set(0, rot, 0); dummy.updateMatrix(); crates.setMatrixAt(i, dummy.matrix);
+      }
+      [trunks, leaves, barrels, crates].forEach(m => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+
+      return {
+        scene, collision: col, sun, hemi, sky, crateItem, spawn: WJ.CONFIG.spawn,
+        /** El Sol sigue al jugador (encajado a la rejilla de la sombra para que no parpadee). */
+        updateSun(x, z) {
+          if (!shadowSize) return; const tx = 2 * SH / shadowSize, sx = Math.round(x / tx) * tx, sz = Math.round(z / tx) * tx;
+          if (sx === lastTx && sz === lastTz) return; lastTx = sx; lastTz = sz;
+          sun.target.position.set(sx, 0, sz); sun.position.set(sx + SUN_OFF.x, SUN_OFF.y, sz + SUN_OFF.z);
+        },
+        setShadows(on, size) {
+          sun.castShadow = on;
+          if (on && size !== shadowSize) { if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.mapSize.set(size, size); shadowSize = size; lastTx = 1e9; }
+          if (!on) shadowSize = 0;
+        }
+      };
+    }
+  };
+})(window.WJ = window.WJ || {});
+
+</script>
+<script>
+/* Interfaz: menú principal, pausa, HUD (mira, indicador de interacción, mensajes) y avisos. */
+(function (WJ) {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  class UI {
+    constructor() {
+      this.toastTimer = 0;
+      this.el = { loading: $('loading'), loadMsg: $('loadMsg'), menu: $('menu'), pause: $('pauseMenu'), hud: $('hud'), touch: $('touchUI'),
+        prompt: $('prompt'), toast: $('toast'), fps: $('fps'), rotate: $('rotateHint') };
+    }
+    showLoading(msg) { this.el.loading.hidden = false; this.el.loadMsg.textContent = msg; }
+    hideLoading() { this.el.loading.hidden = true; }
+    error(msg) { this.el.loading.hidden = false; this.el.loading.classList.add('error'); this.el.loadMsg.textContent = msg; }
+    showMenu(on) { this.el.menu.hidden = !on; }
+    showPause(on) { this.el.pause.hidden = !on; }
+    showHud(on, touch) { this.el.hud.hidden = !on; this.el.touch.hidden = !(on && touch); if (!on) this.setPrompt(''); }
+    setRotateHint(on) { this.el.rotate.hidden = !on; }
+    setPrompt(text, touch) {
+      const p = this.el.prompt;
+      if (!text) { p.hidden = true; p.textContent = ''; return; }
+      p.textContent = touch ? text.replace('[E]', '[USAR]') : text; p.hidden = false;
+    }
+    toast(msg) {
+      const t = this.el.toast; t.textContent = msg; t.hidden = false;
+      clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+    }
+    setFps(txt) { this.el.fps.textContent = txt; }
+    showFps(on) { this.el.fps.hidden = !on; }
+  }
+  WJ.UI = UI;
+})(window.WJ = window.WJ || {});
+
+</script>
+<script>
+/* The First Awakening · WedJaguar Games — arranque, bucle principal y estados (menú / jugando / pausa). */
+(function () {
+  'use strict';
+  const WJ = window.WJ, CFG = WJ.CONFIG, $ = (id) => document.getElementById(id);
+  const KEY = 'wj_fa_settings_v1', DEFAULTS = { quality: 'auto', sensitivity: 1, showFps: false };
+  const QUALITY = { low: { pr: 1, shadows: false, size: 512 }, medium: { pr: 1.25, shadows: true, size: 1024 }, high: { pr: 1.75, shadows: true, size: 2048 } };
+
+  let settings = Object.assign({}, DEFAULTS);
+  try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* sin almacenamiento */ }
+  const saveSettings = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* ignorar */ } };
+
+  const ui = new WJ.UI();
+  ui.showLoading('Cargando motor 3D…');
+
+  function loadScript(src) {
+    return new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = src; s.setAttribute('data-soft', '1');
+      const timer = setTimeout(() => rej(new Error('Tiempo agotado: ' + src)), 9000);
+      s.onload = () => { clearTimeout(timer); res(); }; s.onerror = () => { clearTimeout(timer); rej(new Error('No se pudo cargar ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  async function loadThree() {
+    const urls = [];
+    if (!window.WJ_NO_LOCAL_THREE) urls.push('lib/three.min.js');                 // copia local opcional (ver README)
+    urls.push('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js');
+    for (const u of urls) { try { await loadScript(u); if (window.THREE) return; } catch (e) { /* probar la siguiente */ } }
+    throw new Error('No se pudo cargar Three.js. Revisa tu conexión a internet.');
+  }
+
+  async function main() {
+    await loadThree();
+    ui.showLoading('Construyendo escenario…');
+    await new Promise(r => setTimeout(r, 30)); // deja pintar el mensaje
+
+    const THREE = window.THREE;
+    const dom = { joyZone: $('joyZone'), joyBase: $('joyBase'), joyKnob: $('joyKnob'), lookZone: $('lookZone'), touchUI: $('touchUI'),
+      btnJump: $('btnJump'), btnSprint: $('btnSprint'), btnCrouch: $('btnCrouch'), btnInteract: $('btnInteract') };
+    const input = new WJ.PlayerInputReader(dom);
+    const isTouch = input.isTouch;
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: !isTouch, powerPreference: 'high-performance', stencil: false });
+    } catch (e) { throw new Error('Tu navegador no puede usar WebGL. Prueba con Chrome actualizado.'); }
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+
+    const tex = WJ.Textures.create(THREE, renderer);
+    const world = WJ.World.build(THREE, tex, { onMessage: (m) => ui.toast(m) });
+    const camera = new THREE.PerspectiveCamera(CFG.camera.fov, 1, CFG.camera.near, CFG.camera.far);
+    camera.rotation.order = 'YXZ';
+
+    // Sistemas (equivalentes a los componentes del GameObject Player en Unity)
+    const body = { x: CFG.spawn.x, y: CFG.spawn.y, z: CFG.spawn.z, yaw: 0 };
+    const controller = new WJ.FirstPersonController(world.collision, CFG.player, body);
+    const look = new WJ.FirstPersonLook(body, CFG.look);
+    const interactor = new WJ.Interactor(world.collision, CFG.interaction);
+    interactor.onPromptChanged.push((t) => { ui.setPrompt(t, isTouch); input.setInteractHint(!!t); });
+
+    // ---------- Calidad / resolución adaptable ----------
+    let curPR = 1, maxPR = 1;
+    function applyQuality() {
+      const q = QUALITY[settings.quality === 'auto' ? 'medium' : settings.quality];
+      world.setShadows(q.shadows, q.size);
+      maxPR = Math.min(window.devicePixelRatio || 1, settings.quality === 'auto' ? 1.5 : q.pr);
+      curPR = settings.quality === 'auto' ? Math.min(maxPR, isTouch ? 1 : 1.25) : maxPR;
+      resize();
+    }
+    function resize() {
+      renderer.setPixelRatio(curPR); renderer.setSize(innerWidth, innerHeight, false);
+      camera.aspect = innerWidth / Math.max(1, innerHeight); camera.updateProjectionMatrix();
+      const portrait = isTouch && innerHeight > innerWidth;
+      ui.setRotateHint(portrait); if (portrait && state === 'playing') pause();
+    }
+
+    // ---------- Estados ----------
+    let state = 'menu';
+    const camDir = { x: 0, y: 0, z: -1 }, camPos = { x: 0, y: 0, z: 0 };
+
+    function goFullscreen() {
+      if (!isTouch) return;
+      const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!rq || document.fullscreenElement) return;
+      try {
+        const p = rq.call(el, { navigationUI: 'hide' });
+        if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* no soportado */ } }).catch(() => {});
+      } catch (e) { /* ignorar */ }
+    }
+    const lock = () => { if (!isTouch && $('game').requestPointerLock) { try { $('game').requestPointerLock(); } catch (e) { /* ignorar */ } } };
+    const unlock = () => { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); };
+
+    function enterPlaying(first) {
+      state = 'playing';
+      ui.showMenu(false); ui.showPause(false); ui.showHud(true, isTouch);
+      input.setEnabled(true); look.lookEnabled = true; controller.movementEnabled = true; interactor.interactionEnabled = true;
+      if (first) goFullscreen(); lock();
+    }
+    function startGame() { controller.reset(CFG.spawn.x, CFG.spawn.y, CFG.spawn.z); body.yaw = 0; look.pitch = 0; enterPlaying(true); }
+    function pause() {
+      if (state !== 'playing') return;
+      state = 'paused'; input.setEnabled(false); unlock(); ui.showPause(true);
+    }
+    function toMenu() { state = 'menu'; input.setEnabled(false); unlock(); ui.showPause(false); ui.showHud(false, isTouch); ui.showMenu(true); }
+
+    // ---------- Menús ----------
+    const syncSettingsUI = () => { $('selQuality').value = $('selQuality2').value = settings.quality; $('rngSens').value = settings.sensitivity; $('chkFps').checked = settings.showFps; };
+    const onQuality = (e) => { settings.quality = e.target.value; saveSettings(); syncSettingsUI(); applyQuality(); };
+    $('selQuality').addEventListener('change', onQuality); $('selQuality2').addEventListener('change', onQuality);
+    $('rngSens').addEventListener('input', (e) => { settings.sensitivity = +e.target.value; look.sensitivityScale = settings.sensitivity; saveSettings(); });
+    $('chkFps').addEventListener('change', (e) => { settings.showFps = e.target.checked; ui.showFps(settings.showFps); saveSettings(); });
+    $('btnStart').addEventListener('click', startGame);
+    $('btnResume').addEventListener('click', () => enterPlaying(false));
+    $('btnRestart').addEventListener('click', () => { controller.reset(CFG.spawn.x, CFG.spawn.y, CFG.spawn.z); body.yaw = 0; look.pitch = 0; enterPlaying(false); });
+    $('btnQuit').addEventListener('click', toMenu);
+    $('btnPause').addEventListener('click', pause);
+    addEventListener('keydown', (e) => { if (e.code === 'Escape' && state === 'playing') pause(); });
+    document.addEventListener('pointerlockchange', () => { if (state === 'playing' && !document.pointerLockElement && !isTouch) pause(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+    addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
+
+    // ---------- Bucle principal ----------
+    function updateCamera() {
+      const pr = look.pitchRad, sy = Math.sin(body.yaw), cy = Math.cos(body.yaw);
+      camPos.x = body.x; camPos.y = controller.eyeY; camPos.z = body.z;
+      camDir.x = -sy * Math.cos(pr); camDir.y = -Math.sin(pr); camDir.z = -cy * Math.cos(pr);
+      camera.position.set(camPos.x, camPos.y, camPos.z); camera.rotation.set(-pr, body.yaw, 0);
+    }
+    let last = performance.now(), fpsT = 0, fpsN = 0;
+    function frame(now) {
+      requestAnimationFrame(frame);
+      let dt = (now - last) / 1000; last = now; if (dt > 0.1) dt = 0.1;
+      if (state === 'playing') {
+        look.update(input);
+        controller.update(dt, input);
+        updateCamera();
+        interactor.update(input, camPos, camDir);
+        input.syncCrouchButton(controller.isCrouching);
+        input.endFrame();
+        world.updateSun(body.x, body.z);
+        world.sky.position.copy(camera.position);
+        renderer.render(world.scene, camera);
+      } else if (state === 'menu') {                      // cámara orbital de fondo
+        const a = now * 0.00006;
+        camera.position.set(Math.cos(a) * 34, 9, Math.sin(a) * 34); camera.lookAt(0, 5, 0);
+        world.updateSun(0, 0); world.sky.position.copy(camera.position);
+        renderer.render(world.scene, camera);
+      }
+      // FPS y ajuste automático de resolución
+      fpsT += dt; fpsN++;
+      if (fpsT >= 1.2) {
+        const fps = fpsN / fpsT; fpsT = 0; fpsN = 0;
+        if (settings.showFps) ui.setFps(Math.round(fps) + ' FPS · x' + curPR.toFixed(2));
+        if (settings.quality === 'auto' && state === 'playing') {
+          if (fps < 42 && curPR > 0.6) { curPR = Math.max(0.6, curPR - 0.15); resize(); }
+          else if (fps > 57 && curPR < maxPR) { curPR = Math.min(maxPR, curPR + 0.1); resize(); }
+        }
+      }
+    }
+
+    // ---------- Inicio ----------
+    look.sensitivityScale = settings.sensitivity; ui.showFps(settings.showFps); syncSettingsUI(); applyQuality();
+    ui.hideLoading(); ui.showMenu(true);
+    requestAnimationFrame((t) => { last = t; frame(t); });
+    window.WJ.debug = { controller, look, interactor, body, input, world }; // útil para depurar desde la consola
+  }
+
+  main().catch((e) => { console.error(e); const m = e.message || 'Error al iniciar el juego'; ui.error(m); if (window.WJ_fail) window.WJ_fail(m); });
+})();
+
+</script>
+</body>
+</html>

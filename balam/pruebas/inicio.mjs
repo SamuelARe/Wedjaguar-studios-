@@ -1,0 +1,4 @@
+// Recorre la llegada y fotografía los momentos clave. Uso: inicio.mjs <carpeta>
+import { abre } from './base.mjs'; const out = process.argv[2], { p, fin } = await abre(); const ev = f => p.evaluate(f), foto = n => p.screenshot({ path: `${out}/${n}.png` });
+await p.waitForTimeout(1500); await foto('h-portada'); await ev(() => { document.getElementById('nueva').click(); }); await p.waitForFunction(() => balam.modo === 'juego'); await p.waitForFunction(() => balam.J.y < 0 && balam.J.y > -15, null, { timeout: 60000 }); await foto('h-noria'); await p.keyboard.press('Enter'); await p.waitForFunction(() => !balam.J.fijo); await p.waitForTimeout(900); await ev(() => { balam.J.pit = 0; balam.J.yaw = -1.75; }); await p.waitForTimeout(700); await foto('h-llegada');
+console.log(await ev(() => ({ reloj: balam.reloj, obj: balam.H.objetivo, pos: [balam.J.x, balam.J.z], dlg: balam.H.dlg?.txt }))); await fin(); process.exit(0);

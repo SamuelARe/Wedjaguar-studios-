@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balam: el laberinto</title>
+<meta name="claude:search" content="Juego 3D de supervivencia en primera persona, para un jugador, en un laberinto de muros gigantes que cambia cada noche. Se explora de día, se calcan cuatro glifos, se convive con la gente del refugio y se escapa de jaguares mecánicos. Historia de cinco días con personajes, diálogos con voz, minijuegos y supervivencia. Luz realista, hiedra y piedra.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Staatliches&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--hueso:#f1e6d2;--brasa:#ff7430;--musgo:#11140c;--suave:#c9bda6}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:var(--musgo);color:var(--hueso);font:500 17px/1.5 Barlow,"Segoe UI",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#vista,#vista canvas{position:fixed;inset:0;display:block;touch-action:none}
+h1,h2{font:400 44px/1 Staatliches,Impact,sans-serif;margin:0}h1{font-size:clamp(88px,19vw,216px);line-height:.8;margin-left:-.04em}
+p{margin:0;max-width:44ch}ul,ol{list-style:none;margin:0;padding:0}
+button{font:400 23px/1 Staatliches,Impact,sans-serif;min-height:52px;padding:4px 26px 0;border:0;border-radius:3px;background:var(--brasa);color:#1c0b02;cursor:pointer}
+button:hover{background:#ff9358}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hueso);outline-offset:3px}
+button.sec{background:#f1e6d226;color:var(--hueso)}button.sec:hover{background:#f1e6d240}
+.pantalla{position:fixed;inset:0;padding:clamp(20px,5vw,64px);display:flex;flex-direction:column;justify-content:flex-end;gap:22px;overflow:auto}
+.pantalla>:first-child{margin-top:auto}.fila{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#menu{background:linear-gradient(to top,#0b0c07e6,#0b0c0766 45%,#0b0c0700 75%)}#menu>p{font-size:clamp(17px,2vw,21px)}
+#pausa,#muerte,#fin,#panel,#ayuda{background:#0d0f09d9;justify-content:center}#pausa>:last-child,#muerte>:last-child,#fin>:last-child,#panel>:last-child,#ayuda>:last-child{margin-bottom:auto}
+#ayuda{background:#0d0f09f2}#muerte{background:#2b0502e0}#fin{background:#f6ead2;color:#241a0d}
+label{display:flex;gap:10px;align-items:center;font-size:16px}select,input[type=range]{font:inherit;font-size:16px;min-height:44px;accent-color:var(--brasa)}select{background:#262a1c;color:inherit;border:0;border-radius:3px;padding:0 12px}
+#carga{position:fixed;inset:0;display:grid;place-content:center;gap:18px;background:var(--musgo);padding:24px;z-index:5}#carga i{display:block;width:min(320px,76vw);height:5px;background:#f1e6d226}#avance{display:block;height:100%;width:0;background:var(--brasa);transition:width .3s}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 5px #000c}
+#mira{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:9px;background:#f1e6d299;transition:transform .15s}#mira.on{transform:scale(2.4);background:var(--brasa)}
+#reloj{position:absolute;top:18px;left:50%;transform:translateX(-50%);width:min(300px,52vw);text-align:center}
+#via{height:3px;background:#f1e6d259;position:relative;margin:8px 0 12px}#astro{position:absolute;top:50%;width:17px;height:17px;margin:-8.5px;border-radius:50%;background:#ffd98a;box-shadow:0 0 16px #ffbf55}
+.noche #astro{background:#dbe6ff;box-shadow:0 0 14px #9db8ff}.alerta{color:#ffa06b}.alerta #astro{background:var(--brasa);box-shadow:0 0 18px var(--brasa)}
+#meta{position:absolute;top:18px;left:20px;max-width:24vw;line-height:1.25}#fps{position:absolute;top:18px;right:20px;font-size:14px}#estado{position:absolute;left:20px;bottom:20px;width:min(210px,40vw);display:grid;gap:7px;font-size:14px}#estado div{height:6px;background:#0007}#estado i{display:block;height:100%;background:var(--hueso)}#b-vida{background:#e2482a!important}#b-pila{background:#ffd98a!important}#b-hambre{background:#9dbb58!important}
+#inv{position:absolute;right:20px;bottom:20px;display:grid;gap:4px;text-align:right;font-size:15px}#inv b{display:inline-block;min-width:1.4em;font:400 22px/1 Staatliches,Impact,sans-serif}
+#pista{position:absolute;left:0;right:0;top:calc(50% + 34px);text-align:center;opacity:0;font-weight:600}#pista.on{opacity:1}
+#voz{position:absolute;left:50%;transform:translateX(-50%);bottom:17%;width:min(580px,86vw);text-align:center;font-size:20px;line-height:1.35;opacity:0;transition:opacity .5s}#voz.on{opacity:1}
+#brujula{font-size:14px;display:flex;gap:7px;justify-content:center;align-items:center}#flecha{width:20px;height:20px}#flecha path{fill:var(--hueso);stroke:none}
+#guia{position:absolute;top:112px;left:50%;transform:translateX(-50%);width:min(430px,88vw);background:#0d0f09e6;padding:14px 18px;border-radius:5px;text-align:center;text-shadow:none}#guia small{font-size:14px;color:var(--suave)}#guia p{font-size:20px;line-height:1.3;margin:2px auto 10px}#guia button{pointer-events:auto;font:500 14px/1 Barlow,sans-serif;min-height:44px;padding:0 16px}
+#dialogo{position:absolute;left:50%;transform:translateX(-50%);bottom:9%;width:clamp(300px,calc(100vw - 480px),640px);background:#0d0f09e6;padding:14px 22px 16px;border-radius:5px;text-shadow:none;pointer-events:auto;cursor:pointer}#dlgN{display:block;font:400 24px/1.1 Staatliches,Impact,sans-serif;color:#ffab7d}#dlgT{font-size:20px;line-height:1.35;max-width:none}
+#eleccion{position:absolute;left:50%;transform:translateX(-50%);bottom:30%;width:min(480px,88vw);background:#0d0f09e6;padding:16px 20px;border-radius:5px;text-shadow:none}#eleT{font-size:18px;margin-bottom:12px}#eleO{display:grid;gap:8px}#eleO button{pointer-events:auto;font:600 17px/1.2 Barlow,sans-serif;padding:6px 16px;text-align:left}
+#telon.golpe{transition:opacity .12s;font-size:26px}#telon.grande{font:400 clamp(72px,16vw,170px)/1 Staatliches,Impact,sans-serif}.dedos #dialogo{bottom:auto;top:190px;padding:10px 16px}.dedos #dlgT{font-size:17px}.dedos #eleccion{bottom:auto;top:200px}
+.estudio{font:400 clamp(20px,2.6vw,28px)/1 Staatliches,Impact,sans-serif;color:var(--hueso);text-shadow:0 1px 8px #000a}#fin .estudio{color:#a33c0b;text-shadow:none}#sinGpu{background:#5a1606;padding:10px 14px;border-radius:3px;font-size:16px;max-width:60ch}
+#mapa{background:#0b0c07d9;padding:clamp(10px,2.4vw,26px);justify-content:center}.hoja{margin:auto!important;display:grid;grid-template-columns:auto minmax(0,350px);gap:clamp(14px,2vw,28px);background:#d9c598;color:#1d150b;padding:clamp(12px,2vw,24px);border-radius:4px}
+#plano{display:block;width:min(100%,calc(100dvh - 100px));width:min(56vw,calc(100dvh - 100px));aspect-ratio:1}.lado{display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.35}.tit{justify-content:space-between}.lado h2{font-size:38px}.lado h3{font:400 23px/1 Staatliches,Impact,sans-serif;margin:4px 0 -4px}.ahora{background:#1d150b;color:#f4e6c4;padding:10px 13px;border-radius:3px;font-size:17px}.ahora b{display:block;font-size:14px;font-weight:500;color:#ff9a63}
+.leyenda{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.leyenda li{display:flex;gap:8px;align-items:center}.leyenda i{flex:none;width:18px;height:18px;border-radius:2px;outline:1px solid #1d150b55}.ray{background:repeating-linear-gradient(45deg,#b9a47a 0 4px,#98815a 4px 6px)}.aro{outline:0!important;border:3px dashed #c8501a;border-radius:50%!important}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:22px 44px;max-width:1080px;font-size:16px;line-height:1.4}.reglas{display:grid;gap:11px;align-content:start}.reglas b,#controles b{color:#ffab7d}#controles{display:grid;gap:7px;align-content:start}#controles li{display:grid;grid-template-columns:112px 1fr;gap:12px}
+#inv .on{color:#ffab7d}#notas,#elegidos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#notas li{text-align:center;font-size:13px;line-height:1.25;font-weight:600}#notas b{display:block;font:400 34px/46px Staatliches,Impact,sans-serif;opacity:.45}#notas svg{display:block;height:46px;margin:auto}
+svg path{fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+#elegidos{max-width:380px;margin:0}#elegidos li{aspect-ratio:1;background:#0006;padding:12px;color:var(--brasa)}#teclado{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:380px}#teclado button{aspect-ratio:1;padding:12px;background:#4b4538;color:var(--hueso)}#teclado button:hover{background:#6a5f4b}#teclado svg{display:block;width:100%}
+#telon{position:fixed;inset:0;background:#050604;display:grid;place-content:center;text-align:center;padding:24px;font-size:22px;opacity:0;pointer-events:none;transition:opacity 1s}#telon.on{opacity:1}
+#palanca{position:fixed;width:104px;height:104px;margin:-52px;border:2px solid #f1e6d266;border-radius:50%;pointer-events:none}#palanca i{position:absolute;inset:30px;border-radius:50%;background:#f1e6d28c}
+#tactil{pointer-events:none}#tactil button{pointer-events:auto;font:600 13px/1.1 Barlow,sans-serif;min-height:50px;padding:0 6px;background:#0d0f0999;color:var(--hueso);border-radius:9px;touch-action:manipulation}#tactil button.on{background:var(--brasa);color:#1c0b02}
+#arriba{position:absolute;right:12px;top:12px;display:flex;gap:8px}#arriba button{min-width:58px}#botones{position:absolute;right:12px;bottom:16px;display:grid;gap:8px;justify-items:end}#botones div{display:flex;gap:8px}#botones div button{min-width:76px;min-height:58px}#tactil .aviso{background:#f1e6d2;color:#1c0b02;padding:0 16px}#tactil .usar{background:var(--brasa);color:#1c0b02;font-size:16px;min-height:56px;padding:0 20px}
+.senala{outline:3px solid var(--brasa);outline-offset:3px;animation:pul 1s infinite alternate}@keyframes pul{to{outline-offset:8px}}
+.dedos #inv{display:none}.dedos #estado{bottom:auto;top:84px;left:14px;width:96px;font-size:13px;gap:3px}.dedos #meta{font-size:14px;left:14px;top:14px;max-width:25vw}.dedos #reloj{width:27vw;left:47%;top:12px;font-size:13px;line-height:1.2}.dedos #guia{top:190px}.dedos #voz{bottom:200px;font-size:17px}.dedos #fps{top:72px}
+@media(max-width:760px){#mapa{justify-content:flex-start}.hoja{grid-template-columns:minmax(0,1fr)}#plano{width:100%}.lado .tit{order:-1}}
+@media(max-height:560px){h1{font-size:104px}.pantalla{gap:14px}.dedos #guia{top:78px;width:300px}.dedos #dialogo{top:66px;width:min(420px,46vw)}.dedos #eleccion{top:66px;width:min(400px,46vw)}#eleO button{min-height:44px}.dedos #voz{bottom:90px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<div id="vista"></div>
+<div id="hud" hidden>
+  <div id="mira"></div><div id="meta"></div><div id="fps" hidden></div>
+  <div id="reloj"><div id="fase"></div><div id="via"><div id="astro"></div></div><div id="brujula" hidden><svg id="flecha" viewBox="0 0 24 24"><path d="M12 2L20 21L12 16.5L4 21Z"/></svg><span id="dista"></span></div></div>
+  <div id="dialogo" hidden><b id="dlgN"></b><p id="dlgT"></p></div>
+  <div id="eleccion" hidden><p id="eleT"></p><div id="eleO"></div></div>
+  <div id="guia" hidden><p id="guiaT"></p><button id="saltar" class="sec"></button></div>
+  <div id="pista"></div><div id="voz" role="status"></div>
+  <div id="estado">Vida<div><i id="b-vida"></i></div>Aguante<div><i id="b-aguante"></i></div>Comida<div><i id="b-hambre"></i></div>Linterna<div><i id="b-pila"></i></div></div>
+  <div id="inv"><div>Fruta <span>(T)</span> <b id="n-comida"></b></div><div>Botiquín <span>(Q)</span> <b id="n-botiquin"></b></div><div>Pila <span>(R)</span> <b id="n-pila"></b></div><div>Bengala <span>(G)</span> <b id="n-bengala"></b></div></div>
+  <div id="tactil" hidden><div id="arriba"><button data-u="mapa">Mapa</button><button id="bPausa">Pausa</button></div><div id="botones"><button data-u="comida" class="aviso" hidden><span></span></button><button data-u="botiquin" class="aviso" hidden><span></span></button><button data-u="pila" class="aviso" hidden><span></span></button><button data-u="bengala" class="aviso" hidden><span></span></button><button data-u="accion" class="usar" hidden><span></span></button><div><button data-u="luz">Linterna</button><button data-u="agacha">Agacharme</button><button data-u="corre">Correr</button></div></div></div>
+</div>
+<div id="palanca" hidden><i></i></div>
+<section class="pantalla" id="menu" hidden><p class="estudio">Wedjaguar Studios presenta</p><h1>Balam</h1><p>Despiertas en un refugio en medio de un laberinto, sin nombre y con un reloj parado. Tienes cinco días antes de que se abran todas las puertas.</p>
+  <div class="fila"><button id="continuar" hidden></button><button id="nueva">Empezar la historia</button><button class="sec abreAyuda">Cómo se juega</button></div>
+  <p id="sinGpu" hidden>Tu navegador no está usando la tarjeta gráfica y el juego irá muy lento. Activa la aceleración por hardware en los ajustes del navegador y vuelve a abrirlo.</p></section>
+<section class="pantalla" id="pausa" hidden><h2>Pausa</h2><div class="fila"><button id="seguir">Seguir</button><button class="sec abreAyuda">Cómo se juega</button><button id="salir" class="sec">Salir al menú</button></div>
+  <p>Se guarda cada amanecer. Si sales, vuelves al inicio de este día.</p>
+  <div class="fila"><label>Gráficos <select id="calidad"><option value="auto">Automáticos</option><option value="baja">Bajos</option><option value="media">Medios</option><option value="alta">Altos</option></select></label><label>Voces <input id="voces" type="range" min="0" max="1.5" step=".1"></label><label>Sensibilidad <input id="sens" type="range" min=".3" max="2.5" step=".1"></label><label><input id="verFps" type="checkbox"> Mostrar FPS</label></div><p style="font-size:14px;opacity:.75;margin:14px 0 0">Voces generadas con Kokoro y Piper. Incluye el Sharvard Corpus, Universidad de Edimburgo (CC BY 3.0).</p></section>
+<section class="pantalla" id="mapa" hidden><div class="hoja"><canvas id="plano" width="930" height="930"></canvas><div class="lado"><div class="fila tit"><h2>Mapa</h2><button id="cierraMapa">Cerrar (M o clic)</button></div>
+  <p class="ahora"><b>Qué hacer ahora</b><span id="ahora"></span></p>
+  <ul class="leyenda"><li><i style="background:#e0301a"></i>Tú</li><li><i style="background:#7f9a4a"></i>Refugio y puertas</li><li><i style="background:#f4e6c4"></i>Pasillo</li><li><i style="background:#2b2319"></i>Muro</li><li><i class="ray"></i>Sin explorar</li><li><i class="aro"></i>Busca una estela aquí</li><li id="lSalida"><i style="background:#1f6fb5"></i>Sala del reloj</li><li><i style="background:#ff7430;border-radius:50%"></i>Objetivo</li></ul>
+  <h3>Clave de la sala</h3><ol id="notas"></ol><p id="forma"></p></div></div></section>
+<section class="pantalla" id="ayuda" hidden><h2>Cómo se juega</h2><div class="dos"><ol class="reglas"><li><b>Son cinco días.</b> Cada uno dura cinco minutos y su noche, tres. Sigue el objetivo de arriba a la izquierda y la flecha.</li><li><b>Come.</b> Con hambre corres menos. Hay guiso, maíz y fruta.</li><li><b>Explora de día.</b> Sal por una puerta y busca cuatro estelas: piedras con un símbolo brillante. Hay una en cada esquina del laberinto.</li><li><b>Vuelve antes de que cierren.</b> El sol de arriba marca el tiempo. Si suena el cuerno, regresa.</li><li><b>Duerme en la hamaca.</b> Está en la cabaña junto a la puerta oeste.</li><li><b>Si quedas afuera, escóndete.</b> Los Balam cazan de noche por la vista y el oído.</li><li><b>Abre la sala del reloj.</b> Con las cuatro estelas aparece en el mapa. La quinta noche, marca los símbolos según sus puntos: de uno a cuatro.</li></ol><ul id="controles"></ul></div><div><button id="cierraAyuda">Entendido</button></div></section>
+<section class="pantalla" id="panel" hidden><h2>La cerradura</h2><p id="sabido"></p><ol id="elegidos"></ol><div id="teclado"></div><div><button id="cierraPanel" class="sec">Dejarlo</button></div></section>
+<section class="pantalla" id="muerte" hidden><h2>No volviste</h2><p id="muerteTxt"></p><div><button id="reintenta">Volver al último amanecer</button></div></section>
+<section class="pantalla" id="fin" hidden><h2>El reloj se detuvo</h2><p id="finTxt"></p><div><button id="otra">Empezar otra historia</button></div><p class="estudio">Un juego de Wedjaguar Studios</p></section>
+<div id="telon"></div>
+<div id="carga"><p class="estudio">Wedjaguar Studios presenta</p><h2>Balam</h2><i><span id="avance"></span></i><span id="cargaTxt">Preparando</span></div>
+<script type="module" src="js/main.js"></script>
+</body></html>

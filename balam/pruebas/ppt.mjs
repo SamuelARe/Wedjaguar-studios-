@@ -1,0 +1,5 @@
+// Juega varias partidas de piedra, papel o tijeras y comprueba que todas terminan.
+import { abre } from './base.mjs'; const { p, fin } = await abre({ viewport: { width: 200, height: 120 } }), ev = f => p.evaluate(f);
+await ev(() => { document.getElementById('calidad').onchange({ target: { value: 'baja' } }); document.getElementById('nueva').click(); }); await p.waitForFunction(() => balam.modo === 'juego');
+await ev(() => { const b = balam; b.saltar(); b.H.inicia(1, 'libre'); b.veces = 4; b.J.x = 5.5; b.J.z = 9.2; window.r = []; window.rondas = 0; (async () => { for (let i = 0; i < 12; i++) { rondas = 0; await b.H.ppt(); r.push(rondas); } window.listo = 1; })(); setInterval(() => { if (b.elecc) { rondas++; b.elecc(Math.random() * 3 | 0); } else b.H.sigue(); }, 100); });
+const bien = await p.waitForFunction(() => window.listo, null, { timeout: 80000 }).then(() => true, () => false); console.log(bien ? 'BIEN' : 'MAL', 'partidas y rondas:', JSON.stringify(await ev(() => r)), bien ? '' : JSON.stringify(await ev(() => ({ jug: balam.H.jugando, dlg: balam.H.dlg?.txt, el: !!balam.elecc, esp: balam.H.esp.length })))); await fin(); process.exit(bien ? 0 : 1);
